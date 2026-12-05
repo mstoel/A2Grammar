@@ -68,6 +68,36 @@ Deno.serve(async (req) => {
     const language = String(aiSettings.language || "English");
     const targetCefr = String(assignment?.rubric?.targetCefr || "A2").toUpperCase();
     const instructions = String(aiSettings.instructions || "Use only the supplied rubric. Provide evidence from the essay and do not invent evidence.");
+
+    // Teacher Calibration Engine: retrieve approved, anonymised exemplars from this school.
+    // Only teacher-reviewed records are stored by the database trigger.
+    let providerErrors: string[] = [];
+    const genreForCalibration = String(assignment?.rubric?.genre || "general writing").trim().toLowerCase();
+    let calibrationExamples: any[] = [];
+    let calibrationNotice = "No approved calibration examples were available for this CEFR level and genre.";
+    try {
+      const { data: examples, error: calibrationError } = await admin
+        .from("writing_calibration_examples")
+        .select("cefr_level,genre,essay_text,teacher_scores,total_score,rubric_snapshot,approved_at")
+        .eq("school_id", submission.school_id)
+        .eq("cefr_level", targetCefr)
+        .eq("genre", genreForCalibration)
+        .neq("submission_id", submissionId)
+        .order("approved_at", { ascending: false })
+        .limit(8);
+      if (calibrationError) throw calibrationError;
+      calibrationExamples = (examples || []).filter((example: any) =>
+        typeof example.essay_text === "string" && example.essay_text.trim().length > 0 &&
+        example.teacher_scores && typeof example.teacher_scores === "object"
+      );
+      if (calibrationExamples.length) {
+        calibrationNotice = `Retrieved ${calibrationExamples.length} teacher-approved anonymised exemplars for ${targetCefr} ${genreForCalibration}.`;
+      }
+    } catch (calibrationError) {
+      // Calibration is additive: a missing migration must not break the existing marking workflow.
+      providerErrors.push("Calibration retrieval unavailable: " +
+        (calibrationError instanceof Error ? calibrationError.message : String(calibrationError)));
+    }
     const expectedScoreRaw = body.expectedScore;
     const expectedScore = expectedScoreRaw === null || expectedScoreRaw === undefined || expectedScoreRaw === "" ? null : Number(expectedScoreRaw);
     if (expectedScore !== null && (!Number.isFinite(expectedScore) || expectedScore < 0 || expectedScore > 100)) return json({ error: "Expected score must be a number from 0 to 100." }, 400);
@@ -174,6 +204,17 @@ Deno.serve(async (req) => {
       scoreCalibrationReference: expectedScore === null ? "No teacher expected score supplied. Assess independently using the rubric." : "The teacher has an expected total score of " + expectedScore + "/100. Assess the essay independently against the rubric, but use this as a calibration reference. The suggested total should normally be within 5 percentage points of this reference when the rubric evidence supports it. Do NOT force agreement or alter criterion scores merely to reach the target. If your independently justified total differs by more than 5 points, identify the exact rubric criteria and specific essay evidence that justify the disagreement in caveats and criterion evidence. The teacher makes the final decision.",
       genre: String(assignment?.rubric?.genre || "general writing"),
       writingConditions: assignment?.rubric?.writingConditions || { type: "not_specified", timeAllowedMinutes: 0 },
+      teacherCalibration: {
+        status: calibrationNotice,
+        instruction: "Use these examples as teacher-specific calibration references, not answer keys or quotas. Compare like with like: same CEFR level and genre. Evaluate the current essay independently against the current assignment rubric. Do not copy scores blindly, force a score to match an exemplar, or penalise differences in task content. Use examples to understand the teacher's demonstrated scoring standards. Teacher-approved criterion scores are the ground truth. If examples are not directly comparable, give them little or no weight. Never reveal, quote, identify, or refer to another student's work in feedback.",
+        examples: calibrationExamples.map((example: any, index: number) => ({
+          reference: `Anonymous approved example ${index + 1}`,
+          teacherTotal: example.total_score,
+          teacherCriterionScores: example.teacher_scores,
+          rubric: example.rubric_snapshot,
+          essay: String(example.essay_text).slice(0, 5000)
+        }))
+      },
       scoringCalibration: {
         draftCriterionRule: "If a rubric criterion is named Draft Completion (or clearly refers to completing/submitting a draft), award its full maximum score automatically. Do not discuss the draft, whether one was provided, or this automatic score in student-facing feedback, strengths, improvements, evidence, suggestions or caveats. The teacher may reduce this score manually after AI assessment if needed.",
         purpose: "Apply a criterion-by-criterion analytic assessment. The total is the sum of independent criterion scores, not a holistic impression. Reward demonstrated strengths even when another skill is weak.",
@@ -254,10 +295,9 @@ Deno.serve(async (req) => {
       if (node.required) out.required = node.required;
       return out;
     };
-    const systemPrompt = "You are an analytic English writing assessor. Follow the scoringCalibration procedure exactly. The assessment is criterion-referenced, not holistic: score each criterion only for the skill(s) named in that criterion. Consider the supplied writingConditions: timed classroom work is independent first-draft performance and should not be judged as if it were a polished take-home project; this is context, not an automatic bonus. CRITICAL NON-TRANSFER RULE: grammar mistakes are deducted from the grammar/sentence-structure criterion, not task achievement, ideas, creativity, organisation or vocabulary. Do not lower those other scores because grammar is poor. Transfer an effect to another criterion only when the essay provides independent evidence of weakness in that other skill, or meaning is genuinely impossible to understand. A creative, coherent and engaging story can therefore receive very high scores for ideas/task achievement and organisation while receiving a much lower grammar score. Do not double-penalise. Exceptional means standout performance for the target CEFR level and task, not error-free writing; use 90-100 when specific evidence justifies it. Never impose a hidden overall penalty or score ceiling. First judge each criterion independently, then add the scores without adjustment. Use the exact supplied rubric and prompt. If teacherExpectedScore is provided, treat it as a calibration reference only: aim to keep the independently justified total within 5 percentage points when supported by the rubric, but never manipulate criterion scores to match it. If the justified total differs by more than 5 points, clearly explain the specific rubric-based reasons and evidence. The teacher retains final authority. For any rubric criterion named Draft Completion or clearly referring to completing/submitting a draft, award its full maximum automatically and do not mention drafts or draft availability anywhere in student-facing comments, evidence, suggestions, strengths, improvements or caveats; the teacher can reduce the score manually. Return exactly one result for each rubric criterion in the exact same order. Set rubricIndex to its zero-based position, copy its name and maximum exactly, and never merge, rename, omit or reorder criteria. Scores must be numeric and within the criterion maximum. Evidence must be specific and grounded in the essay; do not invent quotations or features. Word count is a criterion only when the rubric explicitly says so. Feedback is a draft for teacher approval, not a final grade. Respond in the requested feedback language. CRITICAL LANGUAGE-LEVEL RULE: write every student-facing comment, strength, improvement, grammar explanation, vocabulary suggestion, criterion evidence and suggestion at the target CEFR level. A1 feedback uses very simple short sentences and common words; A2 is simple and direct; B1 is clear everyday English with brief explanations; B2 is more precise with fuller explanations; C1 may be nuanced and advanced. Do not explain to an A1 learner in B2/C1 language.";
+    const systemPrompt = "You are an analytic English writing assessor. Follow the scoringCalibration procedure exactly. TEACHER CALIBRATION: Use the anonymised teacher-approved examples supplied in teacherCalibration as references for this teacher’s scoring standard. Compare only genuinely comparable criteria. Do not copy scores, force a distribution, or mention other students. The current rubric and essay evidence remain authoritative. The assessment is criterion-referenced, not holistic: score each criterion only for the skill(s) named in that criterion. Consider the supplied writingConditions: timed classroom work is independent first-draft performance and should not be judged as if it were a polished take-home project; this is context, not an automatic bonus. CRITICAL NON-TRANSFER RULE: grammar mistakes are deducted from the grammar/sentence-structure criterion, not task achievement, ideas, creativity, organisation or vocabulary. Do not lower those other scores because grammar is poor. Transfer an effect to another criterion only when the essay provides independent evidence of weakness in that other skill, or meaning is genuinely impossible to understand. A creative, coherent and engaging story can therefore receive very high scores for ideas/task achievement and organisation while receiving a much lower grammar score. Do not double-penalise. Exceptional means standout performance for the target CEFR level and task, not error-free writing; use 90-100 when specific evidence justifies it. Never impose a hidden overall penalty or score ceiling. First judge each criterion independently, then add the scores without adjustment. Use the exact supplied rubric and prompt. If teacherExpectedScore is provided, treat it as a calibration reference only: aim to keep the independently justified total within 5 percentage points when supported by the rubric, but never manipulate criterion scores to match it. If the justified total differs by more than 5 points, clearly explain the specific rubric-based reasons and evidence. The teacher retains final authority. For any rubric criterion named Draft Completion or clearly referring to completing/submitting a draft, award its full maximum automatically and do not mention drafts or draft availability anywhere in student-facing comments, evidence, suggestions, strengths, improvements or caveats; the teacher can reduce the score manually. Return exactly one result for each rubric criterion in the exact same order. Set rubricIndex to its zero-based position, copy its name and maximum exactly, and never merge, rename, omit or reorder criteria. Scores must be numeric and within the criterion maximum. Evidence must be specific and grounded in the essay; do not invent quotations or features. Word count is a criterion only when the rubric explicitly says so. Feedback is a draft for teacher approval, not a final grade. Respond in the requested feedback language. CRITICAL LANGUAGE-LEVEL RULE: write every student-facing comment, strength, improvement, grammar explanation, vocabulary suggestion, criterion evidence and suggestion at the target CEFR level. A1 feedback uses very simple short sentences and common words; A2 is simple and direct; B1 is clear everyday English with brief explanations; B2 is more precise with fuller explanations; C1 may be nuanced and advanced. Do not explain to an A1 learner in B2/C1 language.";
     const userPrompt = "Assess this essay using this JSON data only:\\n" + JSON.stringify(promptData);
     let raw = "";
-    let providerErrors: string[] = [];
     // Retry only transient Gemini capacity/rate-limit/server errors, then use the free OpenRouter model router.
     if (geminiKey) {
       for (let attempt = 0; attempt < 2 && !raw; attempt++) {
