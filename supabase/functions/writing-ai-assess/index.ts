@@ -207,13 +207,25 @@ Deno.serve(async (req) => {
       teacherCalibration: {
         status: calibrationNotice,
         instruction: "Use these examples as teacher-specific calibration references, not answer keys or quotas. Compare like with like: same CEFR level and genre. Evaluate the current essay independently against the current assignment rubric. Do not copy scores blindly, force a score to match an exemplar, or penalise differences in task content. Use examples to understand the teacher's demonstrated scoring standards. Teacher-approved criterion scores are the ground truth. If examples are not directly comparable, give them little or no weight. Never reveal, quote, identify, or refer to another student's work in feedback.",
-        examples: calibrationExamples.map((example: any, index: number) => ({
-          reference: `Anonymous approved example ${index + 1}`,
-          teacherTotal: example.total_score,
-          teacherCriterionScores: example.teacher_scores,
-          rubric: example.rubric_snapshot,
-          essay: String(example.essay_text).slice(0, 5000)
-        }))
+        examples: calibrationExamples.map((example: any, index: number) => {
+          // teacher_scores also stores the historical AI report and metadata.
+          // Never send those nested AI scores back as teacher ground truth.
+          const savedScores = example.teacher_scores && typeof example.teacher_scores === "object"
+            ? example.teacher_scores : {};
+          const teacherCriterionScores = Object.fromEntries(
+            Object.entries(savedScores).filter(([key, value]) =>
+              !["total", "max", "aireport"].includes(String(key).toLowerCase()) &&
+              typeof value === "number" && Number.isFinite(value)
+            )
+          );
+          return {
+            reference: `Anonymous approved example ${index + 1}`,
+            teacherTotal: Number(example.total_score),
+            teacherCriterionScores,
+            rubric: example.rubric_snapshot,
+            essay: String(example.essay_text).slice(0, 5000)
+          };
+        })
       },
       scoringCalibration: {
         draftCriterionRule: "If a rubric criterion is named Draft Completion (or clearly refers to completing/submitting a draft), award its full maximum score automatically. Do not discuss the draft, whether one was provided, or this automatic score in student-facing feedback, strengths, improvements, evidence, suggestions or caveats. The teacher may reduce this score manually after AI assessment if needed.",
