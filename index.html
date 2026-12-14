@@ -113,5 +113,8 @@ document.getElementById('studentForm').addEventListener('submit',e=>{e.preventDe
 document.getElementById('forgotPassword').addEventListener('click',async()=>{const email=document.getElementById('teacherEmail').value.trim();if(!email){showStatus('teacherStatus','Enter your email address first, then choose Forgot password.');return;}try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname.replace('eduassess-landing.html','teacher-dashboard.html')});if(error)throw error;showStatus('teacherStatus','If an account exists for that email, password-reset instructions will be sent.');}catch(err){showStatus('teacherStatus',err.message||'Could not request a password reset.');}});
 document.getElementById('year').textContent=new Date().getFullYear();
 </script>
+
+<!-- P5 Mathematics practice link -->
+<a href="p5-mathematics-semester2-practice.html">P5 Mathematics · Semester 2 Practice</a>
 </body>
 </html>
