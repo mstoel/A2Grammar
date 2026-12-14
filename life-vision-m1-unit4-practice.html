@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#152b4a">
+<title>Life Vision M1 – Unit 4 Practice Reviewer</title>
+<style>
+:root{--navy:#142943;--blue:#2563eb;--pale:#eff6ff;--ink:#182334;--muted:#64748b;--line:#dce4ef;--bg:#f4f7fb;--green:#16845b;--red:#c2414b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#12263f,#245b92);color:white;padding:24px 18px 30px}
+.head{max-width:920px;margin:auto}.tag{font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:#bfdbfe;font-weight:800}
+h1{font-size:clamp(25px,5vw,38px);line-height:1.15;margin:7px 0}.sub{color:#dbeafe;margin:0}
+main{max-width:920px;margin:22px auto;padding:0 14px 48px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,24px);box-shadow:0 8px 25px #132b460b;margin-bottom:16px}
+.toprow{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-block;background:var(--pale);color:#1d4ed8;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800}
+.muted{color:var(--muted)}.progress{height:8px;background:#e7edf5;border-radius:99px;overflow:hidden;margin:14px 0 5px}.progress span{display:block;height:100%;background:var(--blue);width:0}
+button{font:inherit;font-weight:750;border:0;border-radius:10px;padding:11px 16px;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:#edf2f8;color:#26364a}.danger{background:#fff0f0;color:#a32f3a}
+button:disabled{opacity:.45;cursor:not-allowed}
+.qtext{font-size:19px;font-weight:750;margin:16px 0}
+.option{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);padding:13px;margin:9px 0;border-radius:12px;color:var(--ink);font-weight:550}
+.option .letter{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:#eef2f7;color:#475569;font-size:13px;font-weight:850;flex:none}
+.option.selected{border-color:var(--blue);background:#f4f8ff}.option.selected .letter{background:var(--blue);color:white}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.nav button{min-width:110px}
+.lesson{background:#eef5ff;border:1px solid #cfe0fb;border-radius:12px;padding:15px 17px;margin:14px 0;color:#1e3a5f}.lesson h3{margin:0 0 6px;font-size:16px}.lesson p{margin:5px 0}.reading{background:#f8fafc;border-left:4px solid #60a5fa;padding:15px 17px;border-radius:8px;margin:14px 0;color:#334155}
+.result-score{font-size:44px;font-weight:900;line-height:1.1;color:var(--navy)}
+.review-item{padding:15px 0;border-top:1px solid var(--line)}.correct{color:var(--green);font-weight:800}.incorrect{color:var(--red);font-weight:800}
+.review-item p{margin:5px 0}.hidden{display:none!important}
+input[type=text]{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:9px;width:100%;max-width:340px}
+@media(max-width:560px){.nav button{min-width:0;flex:1}.qtext{font-size:18px}}
+@media print{header{background:#fff;color:#111;padding:10px}.sub,.tag{color:#333}body{background:#fff}.panel{box-shadow:none;break-inside:avoid}.nav,button{display:none!important}}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="tag">English · M1 · Life Vision</div><h1>Unit 4 Practice Reviewer</h1><p class="sub">50 new questions to help you prepare for your exam.</p></div></header>
+<main>
+<section id="intro" class="panel">
+ <div class="toprow"><span class="pill">50 questions</span><span class="muted">Suggested time: 50 minutes</span></div>
+ <h2>Ready to practise?</h2>
+ <p>This reviewer practises the Unit 4 exam skills: weather and natural-disaster vocabulary, places, comparatives and superlatives, future predictions, reading comprehension and weather conversations.</p>
+ <ul><li>Choose one answer for every question.</li><li>You can move backwards and forwards before submitting.</li><li>Your score and explanations appear when you finish.</li><li>Your answers stay on this device. Nothing is sent to a database.</li></ul>
+ <label class="muted" for="studentName">Name (optional)</label><br><input id="studentName" type="text" placeholder="Enter your name">
+ <div style="margin-top:18px"><button class="primary" id="start">Start practice</button></div>
+</section>
+<section id="quiz" class="panel hidden">
+ <div class="toprow"><span id="section" class="pill"></span><span class="muted"><span id="counter">1 / 50</span> · <span id="answered">0 answered</span></span></div>
+ <div class="progress"><span id="bar"></span></div>
+ <div id="lesson" class="lesson hidden"></div>
+ <div id="reading" class="reading hidden"></div>
+ <div id="question" class="qtext"></div>
+ <div id="options"></div>
+ <div class="nav"><button class="secondary" id="prev">← Previous</button><button class="primary" id="next">Next →</button></div>
+</section>
+<section id="finish" class="panel hidden">
+ <h2>Ready to submit?</h2><p id="finishText" class="muted"></p>
+ <div class="toprow"><button class="secondary" id="returnUnanswered">Go to first unanswered</button><button class="primary" id="submit">Submit answers</button></div>
+</section>
+<section id="results" class="panel hidden">
+ <div class="pill">Practice complete</div><h2 id="resultHeading">Your result</h2>
+ <div class="result-score" id="score"></div><p id="resultMessage" class="muted"></p>
+ <div class="progress"><span id="resultBar"></span></div>
+ <div id="breakdown"></div>
+ <div class="toprow" style="margin-top:18px"><button class="primary" id="showReview">Review answers and explanations</button><button class="secondary" id="retry">Try again</button><button class="secondary" id="print">Print result</button></div>
+</section>
+<section id="review" class="panel hidden"><div class="toprow"><h2>Answer review</h2><button class="secondary" id="backResults">Back to result</button></div><div id="reviewList"></div></section>
+</main>
+<script>
+const DATA={"title": "Life Vision M1 – Unit 4 Practice Reviewer", "subtitle": "50-question exam practice · New questions", "minutes": 50, "passage": "On Saturday afternoon, a strong storm reached the coastal town of Green Bay. Dark clouds covered the sky, and heavy rain continued for about six hours. The river rose quickly, and water covered the road near the river. The local weather office sent a warning to mobile phones, so many families stayed inside their homes. The electricity stopped working in some streets, but it returned later that evening. On Sunday morning, local volunteers helped clear fallen branches from the road. The town council thanked them and reminded everyone to prepare an emergency bag before the next storm.", "questions": [{"section": "Vocabulary", "prompt": "Heavy rain and strong winds are expected this evening. What is the most likely word?", "options": ["storm", "drought", "heatwave", "earthquake"], "answer": 0, "explanation": "A storm can bring heavy rain and strong winds."}, {"section": "Vocabulary", "prompt": "A long time with almost no rain is called a …", "options": ["flood", "drought", "avalanche", "hurricane"], "answer": 1, "explanation": "A drought is a long period without enough rain."}, {"section": "Vocabulary", "prompt": "Which natural disaster makes the ground shake?", "options": ["volcano", "flood", "earthquake", "heatwave"], "answer": 2, "explanation": "An earthquake is the shaking of the ground."}, {"section": "Vocabulary", "prompt": "Water covers streets and fields after days of rain. This is a …", "options": ["drought", "avalanche", "tornado", "flood"], "answer": 3, "explanation": "A flood happens when water covers normally dry land."}, {"section": "Vocabulary", "prompt": "Which word describes a sky with lots of clouds?", "options": ["cloudy", "crowded", "ancient", "healthy"], "answer": 0, "explanation": "Cloudy describes the weather when many clouds cover the sky."}, {"section": "Vocabulary", "prompt": "A period of unusually hot weather lasting several days is a …", "options": ["blizzard", "heatwave", "flood", "earthquake"], "answer": 1, "explanation": "A heatwave is a period of very hot weather."}, {"section": "Vocabulary", "prompt": "Which place is usually very dry?", "options": ["rainforest", "island", "desert", "valley"], "answer": 2, "explanation": "Deserts usually receive very little rain."}, {"section": "Vocabulary", "prompt": "A large amount of snow suddenly moves down a mountain. It is an …", "options": ["hurricane", "drought", "flood", "avalanche"], "answer": 3, "explanation": "An avalanche is a mass of snow moving quickly down a mountain."}, {"section": "Vocabulary", "prompt": "Which place usually has very many trees and a lot of rain?", "options": ["rainforest", "desert", "valley", "island"], "answer": 0, "explanation": "Rainforests are typically warm, wet places with many trees."}, {"section": "Vocabulary", "prompt": "Which word means a piece of land with water all around it?", "options": ["valley", "island", "desert", "rainforest"], "answer": 1, "explanation": "An island is an area of land surrounded by water."}, {"section": "Vocabulary", "prompt": "A river runs between two hills. The low area between them is a …", "options": ["desert", "island", "valley", "rainforest"], "answer": 2, "explanation": "A valley is a low area of land between hills or mountains."}, {"section": "Vocabulary", "prompt": "Which event begins when hot rock, ash and gas come out of a mountain?", "options": ["flood", "drought", "avalanche", "volcanic eruption"], "answer": 3, "explanation": "A volcanic eruption happens when material escapes from a volcano."}, {"section": "Vocabulary", "prompt": "A very strong tropical storm with powerful winds is a …", "options": ["hurricane", "heatwave", "earthquake", "drought"], "answer": 0, "explanation": "A hurricane is a powerful tropical storm."}, {"section": "Vocabulary", "prompt": "Which word describes a day with a lot of wind?", "options": ["cloudy", "windy", "sunny", "dry"], "answer": 1, "explanation": "Windy means there is a lot of wind."}, {"section": "Vocabulary", "prompt": "Which weather condition means the air feels full of water vapour?", "options": ["freezing", "cloudless", "humid", "dusty"], "answer": 2, "explanation": "Humid describes air containing a lot of moisture."}, {"section": "Comparatives", "prompt": "Today is 31°C. Yesterday was 27°C. Today is _____ than yesterday.", "options": ["hot", "hottest", "the hottest", "hotter"], "answer": 3, "explanation": "Use the comparative form hotter than when comparing two days."}, {"section": "Comparatives", "prompt": "A storm is _____ than light rain.", "options": ["more dangerous", "dangerous", "most dangerous", "the most dangerous"], "answer": 0, "explanation": "For this longer adjective, use more + adjective + than."}, {"section": "Comparatives", "prompt": "The blue river is _____ than the small stream.", "options": ["widest", "wider", "more wide", "the wider"], "answer": 1, "explanation": "Wide becomes wider in the comparative form."}, {"section": "Comparatives", "prompt": "Summer is usually _____ than spring.", "options": ["warmest", "more warmer", "warmer", "the warmest"], "answer": 2, "explanation": "Warm is a short adjective, so add -er for the comparative."}, {"section": "Comparatives", "prompt": "This village is _____ than the city.", "options": ["quietest", "more quietest", "the quietest", "quieter"], "answer": 3, "explanation": "Quiet becomes quieter when comparing two places."}, {"section": "Comparatives", "prompt": "Which sentence is correct?", "options": ["The mountain is higher than the hill.", "The mountain is highest than the hill.", "The mountain higher than the hill.", "The mountain is more high than the hill."], "answer": 0, "explanation": "The correct structure is subject + be + comparative adjective + than."}, {"section": "Comparatives", "prompt": "The weather today is _____ than it was last week.", "options": ["gooder", "better", "best", "the better"], "answer": 1, "explanation": "The irregular comparative of good is better."}, {"section": "Comparatives", "prompt": "A desert is usually _____ than a rainforest.", "options": ["driest", "more dryest", "drier", "the driest"], "answer": 2, "explanation": "Dry changes to drier in the comparative form."}, {"section": "Comparatives", "prompt": "Which sentence compares two places correctly?", "options": ["The coast is wettest than the desert.", "The coast wetter than the desert.", "The coast is more wetter than the desert.", "The coast is wetter than the desert."], "answer": 3, "explanation": "Use wetter than to compare two places."}, {"section": "Superlatives", "prompt": "Winter is usually _____ season of the year.", "options": ["the coldest", "colder", "coldest", "the most cold"], "answer": 0, "explanation": "Use the + superlative when comparing one thing with a whole group."}, {"section": "Superlatives", "prompt": "Mount Everest is _____ mountain in the world.", "options": ["higher", "the highest", "highest than", "more high"], "answer": 1, "explanation": "Highest is the superlative form of high; use the before it."}, {"section": "Superlatives", "prompt": "Of the four roads, this one is _____.", "options": ["more dangerous", "the dangerouser", "the most dangerous", "most dangerous than"], "answer": 2, "explanation": "For a longer adjective, use the most + adjective."}, {"section": "Superlatives", "prompt": "Which is the correct superlative form of bad?", "options": ["the baddest", "the worse", "the most bad", "the worst"], "answer": 3, "explanation": "The irregular superlative of bad is the worst."}, {"section": "Superlatives", "prompt": "The Sahara is one of _____ deserts in the world.", "options": ["the hottest", "hotter", "hottest than", "most hot"], "answer": 0, "explanation": "Use the hottest to describe the highest degree within a group."}, {"section": "Superlatives", "prompt": "Which sentence is correct?", "options": ["This is longer river in the country.", "This is the longest river in the country.", "This is longest than river in the country.", "This is the most long river in the country."], "answer": 1, "explanation": "Use the + -est form for a short adjective in a superlative."}, {"section": "Future forms", "prompt": "I think it _____ tomorrow. The forecast says rain is likely.", "options": ["rain", "rains", "will rain", "raining"], "answer": 2, "explanation": "Use will + base verb for a prediction or opinion about the future."}, {"section": "Future forms", "prompt": "Look at those dark clouds! It _____.", "options": ["will to rain", "going to raining", "rains", "is going to rain"], "answer": 3, "explanation": "Use be going to when there is present evidence for a prediction."}, {"section": "Future forms", "prompt": "We _____ visit the national park next weekend.", "options": ["are going to", "going", "will to", "are"], "answer": 0, "explanation": "Use am/is/are going to + base verb for a plan or intention."}, {"section": "Future forms", "prompt": "People _____ use more clean energy in the future.", "options": ["are", "will", "going", "did"], "answer": 1, "explanation": "Will is used for predictions about the future."}, {"section": "Future forms", "prompt": "Choose the correct sentence.", "options": ["It going to snow tonight.", "It is going snow tonight.", "It is going to snow tonight.", "It will to snow tonight."], "answer": 2, "explanation": "The correct form is subject + be + going to + base verb."}, {"section": "Future forms", "prompt": "I am sure our town _____ have more parks in the future.", "options": ["is going", "does", "was", "will"], "answer": 3, "explanation": "Will + base verb expresses a future prediction."}, {"section": "Future forms", "prompt": "Be careful! That glass _____ fall off the table.", "options": ["is going to", "will to", "going", "is"], "answer": 0, "explanation": "There is evidence now that the glass may fall, so be going to is suitable."}, {"section": "Future forms", "prompt": "Which question asks about a future prediction?", "options": ["Did it rain yesterday?", "Do you think it will rain later?", "Is it raining now?", "Does it rain every day?"], "answer": 1, "explanation": "Will is used to ask about a future prediction."}, {"section": "Future forms", "prompt": "They _____ travel to the mountains next month. They have already planned it.", "options": ["going", "will to", "are going to", "are"], "answer": 2, "explanation": "Be going to can describe an intention or plan."}, {"section": "Future forms", "prompt": "Choose the correct answer: 'Will the weather be sunny tomorrow?'", "options": ["Yes, it does.", "Yes, it is sunny yesterday.", "Yes, it will to.", "Yes, I think so."], "answer": 3, "explanation": "Yes, I think so is a natural response to a prediction question."}, {"section": "Reading", "prompt": "Read the passage. What happened in Green Bay on Saturday?", "options": ["A strong storm arrived.", "An earthquake happened.", "There was a heatwave.", "It snowed all day."], "answer": 0, "explanation": "The passage says a strong storm reached Green Bay on Saturday afternoon."}, {"section": "Reading", "prompt": "How long did the heavy rain continue?", "options": ["About one hour", "About six hours", "About two days", "All week"], "answer": 1, "explanation": "The passage states that heavy rain continued for about six hours."}, {"section": "Reading", "prompt": "What happened to the road near the river?", "options": ["It became very hot.", "It disappeared in an earthquake.", "It was covered with water.", "It was covered with snow."], "answer": 2, "explanation": "The river rose and water covered the road near it."}, {"section": "Reading", "prompt": "Where did the families go during the storm?", "options": ["They went swimming.", "They travelled to the beach.", "They climbed the mountain.", "They stayed inside their homes."], "answer": 3, "explanation": "The passage says families followed the warning and stayed indoors."}, {"section": "Reading", "prompt": "Who helped clear branches from the road on Sunday?", "options": ["Local volunteers", "Tourists", "Doctors from the city", "The weather reporters"], "answer": 0, "explanation": "Local volunteers helped remove fallen branches the next morning."}, {"section": "Reading", "prompt": "What did the town council ask people to do before the next storm?", "options": ["Leave all doors open.", "Prepare an emergency bag.", "Drive through flood water.", "Go to the river."], "answer": 1, "explanation": "The council advised residents to prepare an emergency bag."}, {"section": "Functional language", "prompt": "Someone asks, 'What's the weather like today?' Choose the best answer.", "options": ["At the beach.", "Next weekend.", "It's warm and sunny.", "Very dangerous."], "answer": 2, "explanation": "This answer describes the weather."}, {"section": "Functional language", "prompt": "'Do you think it will rain later?' Choose the best response.", "options": ["Yes, it does.", "Yes, it raining.", "Yes, it will to.", "Yes, I think so."], "answer": 3, "explanation": "Yes, I think so is a correct and natural response."}, {"section": "Functional language", "prompt": "Your friend says, 'I think it will be very hot tomorrow.' What could you say?", "options": ["I hope it isn't too hot.", "It was hot last week.", "At seven o'clock.", "It is a valley."], "answer": 0, "explanation": "This is a natural response to someone's weather prediction."}, {"section": "Functional language", "prompt": "Which question asks someone to describe today's weather?", "options": ["Where did you go yesterday?", "What's the weather like today?", "Will you visit next year?", "How old is the mountain?"], "answer": 1, "explanation": "What's the weather like today? asks for a description of current weather."}]};
+const LESSONS={
+ "Vocabulary":{title:"Weather, natural disasters and places",body:"Learn the meaning of each word and notice the clues in the sentence. A storm brings strong wind and rain; a drought is a long period with too little rain; a flood is water covering normally dry land. An earthquake shakes the ground, an avalanche is snow moving down a mountain, and a heatwave is a period of unusually hot weather. Place words describe geography: a desert is very dry, a rainforest is wet and full of trees, an island is surrounded by water, and a valley is low land between hills or mountains."},
+ "Comparatives":{title:"Comparative adjectives",body:"Use a comparative to compare two people, places or things. Short adjectives usually take -er + than (cold → colder than; wet → wetter than). Adjectives ending in consonant + y change y to i (dry → drier than). Longer adjectives usually use more + adjective + than. Remember irregular forms: good → better; bad → worse. A complete sentence usually needs the verb be: The coast is wetter than the desert."},
+ "Superlatives":{title:"Superlative adjectives",body:"Use a superlative to compare one person, place or thing with a whole group. Short adjectives usually take the + -est (the coldest, the highest). Longer adjectives usually use the most + adjective (the most dangerous). Remember irregular forms: good → the best; bad → the worst. In this unit, look for clues such as 'in the world', 'of the four' or 'of the year'."},
+ "Future forms":{title:"Talking about the future: will and going to",body:"Use will + base verb for predictions, opinions or what you think may happen: I think it will rain. Use am/is/are going to + base verb for plans and intentions, or predictions based on evidence you can see now: Look at those dark clouds! It is going to rain. Do not add 'to' after will, and remember the verb be before going to."},
+ "Reading":{title:"Reading for detail",body:"Read the passage carefully and find the sentence that contains the answer. Notice time words (Saturday, Sunday, six hours), people (families, volunteers, the town council) and events (what happened during the storm and what people did afterwards). Choose only information stated in the passage; do not choose an answer just because it sounds possible."},
+ "Functional language":{title:"Weather questions and responses",body:"Use 'What's the weather like today?' to ask about the weather now. Answer with a description such as 'It's warm and sunny.' Use 'Do you think it will rain later?' to ask for a prediction. Natural replies include 'Yes, I think so' or 'I hope it isn't too hot.' Match your response to what the other person is asking."}
+};
+let lastSection="";
+let index=0,answers=Array(DATA.questions.length).fill(null),submitted=false;
+const $=id=>document.getElementById(id);
+function show(id){["intro","quiz","finish","results","review"].forEach(x=>$(x).classList.toggle("hidden",x!==id));window.scrollTo({top:0,behavior:"smooth"})}
+function countAnswered(){return answers.filter(x=>x!==null).length}
+function render(){
+ const q=DATA.questions[index];
+ const lesson=LESSONS[q.section];
+ $("lesson").classList.remove("hidden");
+ $("lesson").innerHTML="<h3>Before you begin: "+lesson.title+"</h3><p>"+lesson.body+"</p>";
+ $("section").textContent=q.section;
+ $("counter").textContent=(index+1)+" / "+DATA.questions.length;
+ $("answered").textContent=countAnswered()+" answered";
+ $("bar").style.width=((index+1)/DATA.questions.length*100)+"%";
+ $("question").textContent=(index+1)+". "+q.prompt;
+ const isReading=q.section==="Reading";
+ $("reading").classList.toggle("hidden",!isReading);
+ $("reading").textContent=isReading?DATA.passage:"";
+ $("options").innerHTML="";
+ q.options.forEach((o,j)=>{
+  const b=document.createElement("button");b.type="button";b.className="option"+(answers[index]===j?" selected":"");
+  const letter=document.createElement("span");letter.className="letter";letter.textContent="ABCD"[j];
+  const t=document.createElement("span");t.textContent=o;b.append(letter,t);
+  b.onclick=()=>{answers[index]=j;render()};
+  $("options").appendChild(b);
+ });
+ $("prev").disabled=index===0;
+ $("next").textContent=index===DATA.questions.length-1?"Finish →":"Next →";
+}
+$("start").onclick=()=>{show("quiz");render()};
+$("prev").onclick=()=>{if(index>0){index--;render()}};
+$("next").onclick=()=>{if(index<DATA.questions.length-1){index++;render()}else{const n=DATA.questions.length-countAnswered();$("finishText").textContent=n?`You have ${n} unanswered question(s). You can return to answer them, or submit now.`:"You have answered all 50 questions. Submit when you're ready.";show("finish")}};
+$("returnUnanswered").onclick=()=>{const n=answers.findIndex(x=>x===null);index=n<0?0:n;show("quiz");render()};
+$("submit").onclick=()=>{
+ submitted=true;
+ const correct=DATA.questions.filter((q,i)=>answers[i]===q.answer).length;
+ const pct=Math.round(correct/DATA.questions.length*100);
+ $("resultHeading").textContent=(document.getElementById("studentName").value.trim()?document.getElementById("studentName").value.trim()+", your result":"Your result");
+ $("score").textContent=correct+" / "+DATA.questions.length+" ("+pct+"%)";
+ $("resultBar").style.width=pct+"%";
+ $("resultMessage").textContent=pct>=80?"Excellent work! Keep reviewing the questions you missed.":pct>=60?"Good effort. Review the explanations and practise the weaker sections.":"Keep practising. Read the explanations carefully, then try again.";
+ const groups={};DATA.questions.forEach((q,i)=>{const g=groups[q.section]||(groups[q.section]={correct:0,total:0});g.total++;if(answers[i]===q.answer)g.correct++});
+ $("breakdown").innerHTML="<h3>Section breakdown</h3>"+Object.entries(groups).map(([k,v])=>`<p><strong>${k}:</strong> ${v.correct}/${v.total}</p>`).join("");
+ show("results");
+};
+$("showReview").onclick=()=>{
+ $("reviewList").innerHTML="";
+ DATA.questions.forEach((q,i)=>{
+  const good=answers[i]===q.answer;
+  const d=document.createElement("div");d.className="review-item";
+  const h=document.createElement("p");h.innerHTML=`<strong>${i+1}. ${q.prompt.replace(/</g,"&lt;")}</strong>`;
+  const s=document.createElement("p");s.className=good?"correct":"incorrect";s.textContent=good?"✓ Correct":"✗ Incorrect";
+  const your=document.createElement("p");your.textContent="Your answer: "+(answers[i]===null?"Not answered":"ABCD"[answers[i]]+". "+q.options[answers[i]]);
+  const key=document.createElement("p");key.textContent="Correct answer: "+"ABCD"[q.answer]+". "+q.options[q.answer];
+  const exp=document.createElement("p");exp.className="muted";exp.textContent="Why this is correct: "+q.explanation;
+  const why=document.createElement("p");why.className="muted";
+  if(!good){
+    if(answers[i]===null) why.textContent="Why no mark was given: You did not choose an answer. Read the explanation, then try this question again.";
+    else why.textContent="Why your choice is wrong: “"+q.options[answers[i]]+"” does not fit the clue or grammar rule in this question. The correct answer is “"+q.options[q.answer]+"”. "+q.explanation;
+  }
+  d.append(h,s,your,key,exp);if(!good)d.append(why);$("reviewList").appendChild(d);
+ });
+ show("review");
+};
+$("retry").onclick=()=>{index=0;answers=Array(DATA.questions.length).fill(null);submitted=false;show("intro")};
+$("print").onclick=()=>window.print();
+$("backResults").onclick=()=>show("results");
+</script>
+</body></html>
