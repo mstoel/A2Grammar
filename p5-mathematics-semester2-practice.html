@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P5 Mathematics Practice – Semester 2</title>
+<style>
+:root{--ink:#17233b;--blue:#2457a7;--pale:#eef4ff;--green:#16834b;--red:#b83232;--gold:#f2b544}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:var(--ink);font:16px/1.5 Arial,sans-serif}
+header{background:linear-gradient(120deg,#173b78,#3477c8);color:white;padding:18px 22px}
+header .wrap,main{max-width:900px;margin:auto}h1{font-size:clamp(23px,4vw,32px);margin:0}header p{margin:5px 0 0;opacity:.9}
+main{padding:18px 14px 40px}.panel{background:white;border-radius:16px;padding:22px;box-shadow:0 5px 22px #1b376515;margin:14px 0}
+.kicker{color:var(--blue);font-weight:bold;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+h2{margin:4px 0 12px;font-size:25px}.muted{color:#5e6b80}.bar{height:9px;background:#e5eaf2;border-radius:20px;overflow:hidden;margin:12px 0}.bar>div{height:100%;background:#3477c8;width:0;transition:.2s}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.pill{background:var(--pale);color:var(--blue);padding:5px 11px;border-radius:30px;font-size:13px;font-weight:bold}
+button{border:0;border-radius:10px;padding:12px 18px;font-weight:bold;font-size:15px;cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#e9eef7;color:#243b60}button:disabled{opacity:.45;cursor:not-allowed}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.option{background:#fff;color:var(--ink);border:2px solid #dbe3ef;text-align:left;min-height:54px}
+.option:hover{border-color:var(--blue);background:#f7faff}.option.selected{border-color:var(--blue);background:#eef4ff}
+.option.correct{border-color:var(--green);background:#eaf8f0}.option.wrong{border-color:var(--red);background:#fff0f0}
+.feedback{padding:14px;border-radius:12px;margin:14px 0;background:#f0f5fc}.feedback.good{background:#eaf8f0}.feedback.bad{background:#fff0f0}
+.visual{background:#fbfcff;border:1px solid #e1e8f2;border-radius:14px;padding:12px;margin:16px 0;text-align:center}
+svg{max-width:100%;height:auto}.lesson{background:#f2f6fd;border-left:4px solid #3477c8;padding:14px 16px;border-radius:8px;margin:15px 0}
+.small{font-size:13px}.hide{display:none}.review-item{border-top:1px solid #e5eaf1;padding:14px 0}.review-item p{margin:5px 0}
+.score{font-size:48px;font-weight:800;color:var(--blue)}.section-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.section-card{background:#f4f7fc;padding:13px;border-radius:10px}
+@media(max-width:600px){.options,.section-grid{grid-template-columns:1fr}.panel{padding:17px}button{width:100%}.row button{width:auto}}
+@media print{header,button,.bar{display:none!important}body{background:white}.panel{box-shadow:none;border:1px solid #ddd;break-inside:avoid}}
+</style></head>
+<body>
+<header><div class="wrap"><h1>📐 P5 Mathematics Practice</h1><p>Semester 2 · 50 questions · Work through each topic and check your understanding</p></div></header>
+<main>
+<div id="start" class="panel">
+ <div class="kicker">Ready to practise?</div><h2>Mathematics revision</h2>
+ <p>This practice follows the four sections in your Semester 2 test. Every question is new, but the skills and level are similar.</p>
+ <div class="section-grid">
+  <div class="section-card"><b>1. Decimals</b><br><span class="muted small">Place value, ordering, rounding and operations</span></div>
+  <div class="section-card"><b>2. Measurement</b><br><span class="muted small">Mass, capacity and unit conversions</span></div>
+  <div class="section-card"><b>3. Geometry</b><br><span class="muted small">Angles, triangles, symmetry and shapes</span></div>
+  <div class="section-card"><b>4. Time & problem-solving</b><br><span class="muted small">Dates, elapsed time and journeys</span></div>
+ </div>
+ <div class="lesson"><b>How it works</b><br>Read the short reminder at the start of each section. Choose an answer to get feedback. At the end, you’ll see your score and can review every question.</div>
+ <button onclick="begin()">Start 50 questions</button>
+</div>
+<div id="quiz" class="panel hide">
+ <div class="row"><span id="cat" class="pill"></span><span id="count" class="muted small"></span></div>
+ <div class="bar"><div id="progress"></div></div>
+ <div id="lesson" class="lesson hide"></div>
+ <h2 id="question"></h2><div id="visual" class="visual hide"></div>
+ <div id="options" class="options"></div>
+ <div id="feedback" class="feedback hide"></div>
+ <div class="row"><span id="score-live" class="muted small"></span><button id="next" disabled onclick="nextQuestion()">Next question →</button></div>
+</div>
+<div id="results" class="panel hide"></div>
+</main>
+<script>
+const lessons={
+"Decimals":"Line up decimal points when adding or subtracting. Remember: tenths are one place after the decimal point and hundredths are two places after it. Multiplying by 10 moves digits one place left; dividing by 10 moves them one place right.",
+"Measurement":"1 kilogram = 1,000 grams. 1 litre = 1,000 millilitres. Convert to the same unit before adding or comparing. To round to the nearest 500 ml, compare the amount with the nearest multiples of 500.",
+"Geometry":"An acute angle is smaller than 90°. A right angle is 90°. An obtuse angle is between 90° and 180°. A straight angle is 180° and a reflex angle is between 180° and 360°. A full turn is 360°.",
+"Time & problem-solving":"For elapsed time, count forward carefully or subtract the start time from the finish time. In 24-hour time, 13:00 is 1:00 p.m. and 19:00 is 7:00 p.m. For dates, check whether the birthday has happened yet in the final year."
+};
+const questions=[
+// DECIMALS 1-17
+{c:"Decimals",q:"What is the value of the digit 6 in 8.463?",o:["6","0.6","0.06","0.006"],a:2,e:"The 6 is in the hundredths place, so its value is 0.06."},
+{c:"Decimals",q:"Which list is in ascending order?",o:["4.08, 4.8, 4.18, 4.81","4.08, 4.18, 4.8, 4.81","4.18, 4.08, 4.81, 4.8","4.8, 4.08, 4.18, 4.81"],a:1,e:"Write equal decimal places if helpful: 4.08, 4.18, 4.80, 4.81."},
+{c:"Decimals",q:"Calculate: 73 ÷ 10",o:["730","0.73","7.3","73.0"],a:2,e:"Dividing by 10 moves each digit one place to the right: 73 becomes 7.3."},
+{c:"Decimals",q:"Calculate: 6.2 ÷ 100",o:["0.62","0.062","0.0062","620"],a:1,e:"Dividing by 100 moves the decimal point two places left: 0.062."},
+{c:"Decimals",q:"Which fraction is equal to 0.48?",o:["48/10","4/8","48/100","8/100"],a:2,e:"0.48 means 48 hundredths, which is 48/100."},
+{c:"Decimals",q:"Round 9.57 to the nearest whole number.",o:["9","9.5","10","11"],a:2,e:"The tenths digit is 5, so round 9 up to 10."},
+{c:"Decimals",q:"Calculate: 3.65 + 2.7",o:["5.35","6.25","6.35","6.45"],a:2,e:"3.65 + 2.70 = 6.35. Keep the decimal points lined up."},
+{c:"Decimals",q:"Calculate: 7.4 − 3.86",o:["3.44","3.54","4.46","4.54"],a:1,e:"7.40 − 3.86 = 3.54."},
+{c:"Decimals",q:"Calculate: 4.8 × 3",o:["12.4","14.4","14.8","144"],a:1,e:"4.8 × 3 = 14.4."},
+{c:"Decimals",q:"Calculate: 9.36 ÷ 4",o:["2.24","2.34","2.44","23.4"],a:1,e:"9.36 divided by 4 is 2.34."},
+{c:"Decimals",q:"Which number has the greatest value?",o:["5.09","5.9","5.19","5.89"],a:1,e:"5.9 is 5.90, which is greater than 5.89, 5.19 and 5.09."},
+{c:"Decimals",q:"What is 0.7 written as a fraction with denominator 100?",o:["7/100","70/100","700/100","17/100"],a:1,e:"0.7 is the same as 0.70, or 70/100."},
+{c:"Decimals",q:"Calculate: 0.56 × 10",o:["0.056","0.56","5.6","56"],a:2,e:"Multiplying by 10 moves the digits one place left: 0.56 becomes 5.6."},
+{c:"Decimals",q:"Calculate: 12.5 ÷ 10",o:["125","1.25","0.125","12.05"],a:1,e:"Dividing by 10 moves the decimal point one place left: 1.25."},
+{c:"Decimals",q:"A ribbon is 2.35 m long. Another is 1.8 m long. What is their total length?",o:["3.15 m","4.05 m","4.15 m","4.25 m"],a:2,e:"2.35 + 1.80 = 4.15 m."},
+{c:"Decimals",q:"Calculate: 6 − 2.75",o:["3.15","3.25","3.35","4.25"],a:1,e:"6.00 − 2.75 = 3.25."},
+{c:"Decimals",q:"Which is the correct rounding of 14.386 to 2 decimal places?",o:["14.38","14.39","14.40","14.3"],a:1,e:"The third decimal digit is 6, so the hundredths digit rounds up: 14.39."},
+// MEASUREMENT 18-30
+{c:"Measurement",q:"A parcel has a mass of 3.4 kg. How many grams is this?",o:["340 g","3,040 g","3,400 g","34,000 g"],a:2,e:"3.4 × 1,000 = 3,400 grams."},
+{c:"Measurement",q:"Which is heavier: 1.8 kg or 1,650 g?",o:["1.8 kg by 150 g","1,650 g by 150 g","1.8 kg by 250 g","They are equal"],a:0,e:"1.8 kg = 1,800 g. The difference is 1,800 − 1,650 = 150 g."},
+{c:"Measurement",q:"A bottle contains 1,750 ml. Round this to the nearest 500 ml.",o:["1,000 ml","1,500 ml","2,000 ml","2,500 ml"],a:2,e:"1,750 ml is halfway between 1,500 and 2,000; round up to 2,000 ml."},
+{c:"Measurement",q:"A box is 1.25 kg and a bag is 650 g. What is their combined mass in kilograms?",o:["1.30 kg","1.75 kg","1.90 kg","2.15 kg"],a:2,e:"650 g = 0.65 kg. 1.25 + 0.65 = 1.90 kg."},
+{c:"Measurement",q:"A jug has 1.4 litres of juice. How many millilitres are needed to make 2 litres?",o:["400 ml","500 ml","600 ml","800 ml"],a:2,e:"2.0 − 1.4 = 0.6 litres = 600 ml."},
+{c:"Measurement",q:"Which is the same as 2,350 ml?",o:["2.035 L","2.35 L","23.5 L","235 L"],a:1,e:"1,000 ml = 1 L, so 2,350 ml = 2.35 L."},
+{c:"Measurement",q:"A watermelon weighs 4.2 kg. A melon weighs 2.85 kg. What is the difference?",o:["1.25 kg","1.35 kg","1.45 kg","1.55 kg"],a:1,e:"4.20 − 2.85 = 1.35 kg."},
+{c:"Measurement",q:"How many millilitres are in 3.06 litres?",o:["306 ml","3,006 ml","3,060 ml","30,600 ml"],a:2,e:"3.06 × 1,000 = 3,060 ml."},
+{c:"Measurement",q:"A sack weighs 5 kg. How many 250 g bags can be filled from it?",o:["10","15","20","25"],a:2,e:"5 kg = 5,000 g. 5,000 ÷ 250 = 20 bags."},
+{c:"Measurement",q:"A container holds 2.6 L. How much more is needed to fill a 4 L container?",o:["1.2 L","1.4 L","1.6 L","2.4 L"],a:1,e:"4.0 − 2.6 = 1.4 litres."},
+{c:"Measurement",q:"Which measurement is the smallest?",o:["0.9 kg","850 g","1.05 kg","950 g"],a:1,e:"0.9 kg = 900 g, 1.05 kg = 1,050 g. The smallest is 850 g."},
+{c:"Measurement",q:"A recipe needs 750 ml of milk. You have 1 litre. How much milk remains?",o:["150 ml","200 ml","250 ml","350 ml"],a:2,e:"1 litre = 1,000 ml. 1,000 − 750 = 250 ml."},
+{c:"Measurement",q:"A bag of rice weighs 2.45 kg. What is this mass in grams?",o:["245 g","2,045 g","2,450 g","24,500 g"],a:2,e:"2.45 × 1,000 = 2,450 grams."},
+// GEOMETRY 31-42
+{c:"Geometry",q:"What is an angle measuring 90° called?",o:["Acute","Obtuse","Right","Reflex"],a:2,e:"A right angle measures exactly 90°.",v:"right"},
+{c:"Geometry",q:"A straight angle is divided into 4 equal angles. How many degrees is each one?",o:["30°","40°","45°","90°"],a:2,e:"A straight angle is 180°. 180 ÷ 4 = 45°." ,v:"straight"},
+{c:"Geometry",q:"What type of angle is shown?",o:["Acute","Right","Obtuse","Reflex"],a:2,e:"The angle is 130°, which is more than 90° but less than 180°.",v:"obtuse"},
+{c:"Geometry",q:"What type of angle is shown?",o:["Acute","Right","Obtuse","Reflex"],a:3,e:"The angle is 225°, greater than 180°, so it is reflex.",v:"reflex"},
+{c:"Geometry",q:"Two angles form a straight line. One is 68°. What is the other?",o:["102°","112°","122°","292°"],a:1,e:"Angles on a straight line add to 180°. 180 − 68 = 112°.",v:"supplement"},
+{c:"Geometry",q:"How many lines of symmetry does a regular square have?",o:["1","2","3","4"],a:3,e:"A square has four lines of symmetry: vertical, horizontal and both diagonals.",v:"square"},
+{c:"Geometry",q:"A regular hexagon is rotated around its centre. How many times does it match itself in one full turn?",o:["4","5","6","8"],a:2,e:"A regular hexagon has rotational symmetry of order 6.",v:"hex"},
+{c:"Geometry",q:"What kind of triangle has three equal sides?",o:["Right","Isosceles","Equilateral","Scalene"],a:2,e:"An equilateral triangle has three equal sides and three 60° angles.",v:"equilateral"},
+{c:"Geometry",q:"A triangle has two equal sides. What kind of triangle is it?",o:["Right","Isosceles","Equilateral","Scalene"],a:1,e:"An isosceles triangle has two equal sides.",v:"isosceles"},
+{c:"Geometry",q:"Which shape has exactly one pair of parallel sides?",o:["Square","Rectangle","Trapezium","Equilateral triangle"],a:2,e:"A trapezium has one pair of parallel sides.",v:"trapezium"},
+{c:"Geometry",q:"Which of these letters has no vertical or horizontal straight line segments?",o:["T","E","L","X"],a:3,e:"The letter X is made from two diagonal lines. It has no vertical or horizontal line segments.",v:"letters"},
+{c:"Geometry",q:"Which net can fold to make a cube?",o:["A cross of 6 squares","A straight row of 6 squares","A 2-by-3 rectangle","A row of 5 squares"],a:0,e:"A suitable cross-shaped arrangement of six equal squares can fold into the six faces of a cube.",v:"net"},
+// TIME 43-50
+{c:"Time & problem-solving",q:"A building was completed in 2018. Construction took 4 years. In which year did construction begin?",o:["2012","2013","2014","2015"],a:2,e:"2018 − 4 = 2014."},
+{c:"Time & problem-solving",q:"A puppy was born on 15 March 2015. How old was it on 20 April 2026?",o:["10 years","11 years","12 years","13 years"],a:1,e:"Its 11th birthday was on 15 March 2026, so it was 11 years old."},
+{c:"Time & problem-solving",q:"A digital clock shows 18:45. What is this in 12-hour time?",o:["6:45 a.m.","8:45 p.m.","6:45 p.m.","5:45 p.m."],a:2,e:"18 − 12 = 6, so 18:45 is 6:45 p.m."},
+{c:"Time & problem-solving",q:"A lesson starts at 09:35 and lasts 55 minutes. When does it finish?",o:["10:20","10:25","10:30","10:35"],a:1,e:"09:35 + 25 minutes = 10:00, then another 30 minutes = 10:30. Correct finish is 10:30.",fix:2},
+{c:"Time & problem-solving",q:"A bus leaves at 13:48. The journey takes 1 hour 27 minutes. When does it arrive?",o:["14:55","15:05","15:15","15:25"],a:1,e:"13:48 + 1 hour = 14:48; +27 minutes = 15:15.",fix:2},
+{c:"Time & problem-solving",q:"A film starts at 16:20 and ends at 18:05. How long is the film?",o:["1 h 35 min","1 h 45 min","1 h 55 min","2 h 5 min"],a:1,e:"16:20 to 17:20 is 1 hour, then to 18:05 is 45 minutes: 1 h 45 min."},
+{c:"Time & problem-solving",q:"A train travels from Town A to Town B in 1 hour 18 minutes. The return journey takes 1 hour 31 minutes. Which journey is longer, and by how much?",o:["Outward by 13 min","Return by 13 min","Outward by 17 min","Return by 17 min"],a:1,e:"1 h 31 min − 1 h 18 min = 13 minutes. The return journey is longer."},
+{c:"Time & problem-solving",q:"A sports event begins at 10:50 and lasts 2 hours 35 minutes. At what time does it finish?",o:["13:15","13:25","13:35","14:25"],a:2,e:"10:50 + 2 hours = 12:50; +35 minutes = 13:25.",fix:1}
+];
+// Correct two distractor indices intentionally reconciled in data:
+questions.forEach(q=>{if(q.fix!==undefined)q.a=q.fix;});
+const visuals={
+right:`<svg viewBox="0 0 320 150"><path d="M75 112 L75 35 M75 112 L230 112" stroke="#2457a7" stroke-width="7" stroke-linecap="round"/><path d="M75 92 L95 92 L95 112" fill="none" stroke="#e0a020" stroke-width="4"/><text x="110" y="78" font-size="20" fill="#17233b">90°</text></svg>`,
+straight:`<svg viewBox="0 0 320 130"><path d="M35 75 H285" stroke="#2457a7" stroke-width="6"/><path d="M160 75 L160 25" stroke="#e0a020" stroke-width="3"/><text x="145" y="108" font-size="18">180°</text></svg>`,
+obtuse:`<svg viewBox="0 0 320 170"><path d="M70 125 L265 125 M70 125 L-0 10" stroke="#16834b" stroke-width="7" stroke-linecap="round"/><path d="M115 125 A45 45 0 0 0 46 87" fill="#bce9cc" stroke="#16834b" stroke-width="2"/><text x="125" y="85" font-size="22">130°</text></svg>`,
+reflex:`<svg viewBox="0 0 320 170"><path d="M90 120 L270 120 M90 120 L35 40" stroke="#6b35b5" stroke-width="7" stroke-linecap="round"/><path d="M132 120 A42 42 0 1 0 63 88" fill="#e6d8ff" stroke="#6b35b5" stroke-width="2"/><text x="145" y="65" font-size="22">225°</text></svg>`,
+supplement:`<svg viewBox="0 0 320 140"><path d="M35 95 H285" stroke="#2457a7" stroke-width="5"/><path d="M35 95 L145 5" stroke="#2457a7" stroke-width="5"/><path d="M80 95 A45 45 0 0 0 70 66" fill="#cfe1ff"/><text x="78" y="83" font-size="18">68°</text><text x="180" y="83" font-size="18">?</text></svg>`,
+square:`<svg viewBox="0 0 320 170"><rect x="110" y="25" width="100" height="100" fill="#dceaff" stroke="#2457a7" stroke-width="4"/><path d="M160 12 V138 M97 75 H223 M115 30 L205 120 M205 30 L115 120" stroke="#e0a020" stroke-width="2" stroke-dasharray="6 4"/></svg>`,
+hex:`<svg viewBox="0 0 320 170"><polygon points="160,20 230,60 230,120 160,160 90,120 90,60" fill="#e8f1ff" stroke="#2457a7" stroke-width="4"/><circle cx="160" cy="90" r="5" fill="#e0a020"/></svg>`,
+equilateral:`<svg viewBox="0 0 320 170"><polygon points="160,18 70,145 250,145" fill="#e8f1ff" stroke="#2457a7" stroke-width="4"/><text x="100" y="95" font-size="16">60°</text><text x="195" y="95" font-size="16">60°</text><text x="151" y="135" font-size="16">60°</text></svg>`,
+isosceles:`<svg viewBox="0 0 320 170"><polygon points="160,18 75,145 245,145" fill="#e8f1ff" stroke="#2457a7" stroke-width="4"/><path d="M113 94 L126 102 M194 102 L207 94" stroke="#e0a020" stroke-width="4"/></svg>`,
+trapezium:`<svg viewBox="0 0 320 170"><polygon points="95,35 225,35 270,135 50,135" fill="#e8f1ff" stroke="#2457a7" stroke-width="4"/><path d="M95 25 H225 M50 145 H270" stroke="#16834b" stroke-width="3" stroke-dasharray="5 4"/></svg>`,
+letters:`<svg viewBox="0 0 320 100"><text x="25" y="75" font-size="65" font-weight="bold">T</text><text x="105" y="75" font-size="65" font-weight="bold">E</text><text x="190" y="75" font-size="65" font-weight="bold">L</text><text x="260" y="75" font-size="65" font-weight="bold">X</text></svg>`,
+net:`<svg viewBox="0 0 320 180"><g fill="#cfe1ff" stroke="#2457a7" stroke-width="2"><rect x="120" y="12" width="48" height="48"/><rect x="72" y="60" width="48" height="48"/><rect x="120" y="60" width="48" height="48"/><rect x="168" y="60" width="48" height="48"/><rect x="120" y="108" width="48" height="48"/><rect x="120" y="156" width="48" height="20"/></g><text x="230" y="90" font-size="15" fill="#17233b">6 square faces</text></svg>`
+};
+let index=0,score=0,answers=[],sectionShown={};
+const cats=["Decimals","Measurement","Geometry","Time & problem-solving"];
+function begin(){document.getElementById('start').classList.add('hide');document.getElementById('quiz').classList.remove('hide');show();}
+function show(){
+ const q=questions[index], first=!sectionShown[q.c];sectionShown[q.c]=true;
+ document.getElementById('cat').textContent=q.c;document.getElementById('count').textContent=`Question ${index+1} of ${questions.length}`;
+ document.getElementById('progress').style.width=(index/questions.length*100)+'%';
+ document.getElementById('score-live').textContent=`Correct so far: ${score}`;
+ const lesson=document.getElementById('lesson');lesson.classList.toggle('hide',!first);lesson.innerHTML=first?`<b>${q.c} reminder</b><br>${lessons[q.c]}`:'';
+ document.getElementById('question').textContent=q.q;
+ const v=document.getElementById('visual');if(q.v){v.innerHTML=visuals[q.v]||'';v.classList.remove('hide')}else{v.innerHTML='';v.classList.add('hide')}
+ const opts=document.getElementById('options');opts.innerHTML='';
+ q.o.forEach((t,i)=>{const b=document.createElement('button');b.className='option';b.textContent=String.fromCharCode(65+i)+'. '+t;b.onclick=()=>choose(i);opts.appendChild(b)});
+ document.getElementById('feedback').classList.add('hide');document.getElementById('next').disabled=true;document.getElementById('next').textContent=index===questions.length-1?'See my results →':'Next question →';
+}
+function choose(n){
+ const q=questions[index],buttons=[...document.querySelectorAll('.option')];if(buttons.some(b=>b.disabled))return;
+ buttons.forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add('correct');if(i===n&&n!==q.a)b.classList.add('wrong')});
+ const ok=n===q.a;if(ok)score++;answers.push({n,ok});
+ const f=document.getElementById('feedback');f.className='feedback '+(ok?'good':'bad');f.innerHTML=`<b>${ok?'✓ Correct!':'✗ Not quite.'}</b><br>${q.e}`;f.classList.remove('hide');
+ document.getElementById('score-live').textContent=`Correct so far: ${score}`;document.getElementById('next').disabled=false;
+}
+function nextQuestion(){if(index<questions.length-1){index++;show()}else results();}
+function results(){
+ document.getElementById('quiz').classList.add('hide');const r=document.getElementById('results');r.classList.remove('hide');
+ const pct=Math.round(score/questions.length*100);
+ let breakdown=cats.map(c=>{let ids=questions.map((q,i)=>q.c===c?i:-1).filter(i=>i>=0),got=ids.filter(i=>answers[i]?.ok).length;return {c,got,total:ids.length}});
+ r.innerHTML=`<div class="kicker">Practice complete</div><h2>Your results</h2><div class="score">${score}/50</div><h3>${pct}% correct</h3><p>${pct>=85?'Excellent work! You have a strong understanding of these topics.':pct>=65?'Good effort! Review the questions you missed and try again.':'Keep practising. Read the explanations carefully, then have another go.'}</p><h3>Section breakdown</h3><div class="section-grid">${breakdown.map(x=>`<div class="section-card"><b>${x.c}</b><br>${x.got} / ${x.total} correct</div>`).join('')}</div><h3>Answer review</h3><p class="muted small">Your answer and the correct answer are shown for each question.</p>`+
+ questions.map((q,i)=>`<div class="review-item"><b>${i+1}. ${q.q}</b><p class="${answers[i].ok?'':'muted'}">Your answer: ${String.fromCharCode(65+answers[i].n)}. ${q.o[answers[i].n]} ${answers[i].ok?'✓':'✗'}</p>${!answers[i].ok?`<p><b>Correct answer:</b> ${String.fromCharCode(65+q.a)}. ${q.o[q.a]}</p>`:''}<p class="small">${q.e}</p></div>`).join('')+
+ `<div class="row"><button onclick="location.reload()">Try again</button><button class="secondary" onclick="window.print()">Print results</button></div>`;
+ window.scrollTo(0,0);
+}
+</script></body></html>
