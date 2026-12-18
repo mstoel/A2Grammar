@@ -11,7 +11,43 @@ function read(){try{return JSON.parse(localStorage.getItem(key)||'{"attempts":0,
 function saveRecord(score){const r=read();r.attempts++;r.best=Math.max(r.best,score);r.last=score;try{localStorage.setItem(key,JSON.stringify(r))}catch{}renderRecord()}
 function renderRecord(){const r=read();$("record").textContent="Attempts: "+r.attempts+" · Best: "+(r.best||0)+"/"+bank.length+" · Latest: "+(r.last===null?"—":r.last+"/"+bank.length)}
 function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
-function render(){answers=Array(bank.length).fill(null);$("quiz").innerHTML=bank.map((q,i)=>'<article class="q" id="question'+i+'"><small>'+q.topic+' · QUESTION '+(i+1)+'</small><strong>'+q.q+'</strong>'+(q.th?'<p>'+q.th+'</p>':'')+'<div class="opts">'+shuffle(q.opts).map(o=>'<label class="opt"><input type="radio" name="q'+i+'" value="'+String(o).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"> '+o+'</label>').join('')+'</div><div id="fb'+i+'"></div></article>').join('');document.querySelectorAll('#quiz input').forEach(el=>el.addEventListener('change',()=>{answers[+el.name.slice(1)]=el.value;const n=answers.filter(x=>x!==null).length;$('progress').textContent=n+' of '+bank.length+' answered';$('bar').style.width=(n/bank.length*100)+'%'}))}
+
+function variedQuestion(original){
+ const q={...original,opts:[...original.opts]};const pick=a=>a[Math.floor(Math.random()*a.length)];const fmt=n=>Number.isInteger(n)?String(n):String(Number(n.toFixed(2)));
+ const set=(question,answer,explanation,thaiQuestion=q.th,thaiExplanation=q.thE,opts=null)=>{q.q=question;q.a=String(answer);q.e=explanation;if(thaiQuestion!==undefined)q.th=thaiQuestion;if(thaiExplanation!==undefined)q.thE=thaiExplanation;if(opts)q.opts=opts;};
+ let m;
+ if((m=q.q.match(/radius (\d+(?:\.\d+)?) cm.*circumference/i))){
+  const r=pick([2,3,4,5,6,7,8,9,11,13,14]);const c=fmt(2*3.14*r);
+  set(q.q.replace(m[1],r),c,'Use C = 2 × π × r = 2 × 3.14 × '+r+' = '+c+' cm.',q.th?q.th.replace(m[1],r):q.th,'ใช้สูตร C = 2 × π × r = 2 × 3.14 × '+r+' = '+c+' ซม.',[c+' cm',fmt(3.14*r*r)+' cm',fmt(3.14*r)+' cm',fmt(4*3.14*r)+' cm']);
+ }else if((m=q.q.match(/Supplement of (\d+)°/i))){
+  const a=pick([27,33,46,58,67,81,94,107,123,136,152]);const ans=180-a;
+  set(q.q.replace(m[1],a),ans+'°','Angles on a straight line total 180°. 180° − '+a+'° = '+ans+'°.',q.th?q.th.replace(m[1],a):q.th,'มุมบนเส้นตรงรวม 180° ดังนั้น 180° − '+a+'° = '+ans+'°.',[ans+'°',a+'°',(360-a)+'°','90°']);
+ }else if((m=q.q.match(/Triangle angles (\d+)° and (\d+)°/i))){
+  let a=pick([35,42,48,53,61,67,72]),b=pick([38,46,55,63,71,79]);if(a+b>=160)b=42;const ans=180-a-b;
+  set(q.q.replace(m[1],a).replace(m[2],b),ans+'°','Angles in a triangle total 180°. 180° − '+a+'° − '+b+'° = '+ans+'°.',q.th?q.th.replace(m[1],a).replace(m[2],b):q.th,'มุมภายในสามเหลี่ยมรวม 180° ดังนั้น 180° − '+a+'° − '+b+'° = '+ans+'°.',[ans+'°',(180-ans)+'°','90°','360°']);
+ }else if((m=q.q.match(/Which list contains all factors of (\d+)/i))){
+  const n=pick([20,28,32,40,45,50,56,63,70,75,80,90]);const fs=Array.from({length:n},(_,i)=>i+1).filter(x=>n%x===0);const correct=fs.join(', ');const missing=fs.filter(x=>x!==1).join(', ');const extra=fs.concat([n+1]).join(', ');
+  set('Which list contains all factors of '+n+'?',correct,'The factors of '+n+' are the whole numbers that divide it exactly: '+correct+'.',q.th,q.thE,[correct,missing,extra,fs.slice(0,-1).join(', ')]);
+ }else if((m=q.q.match(/What is (\d+)% of (\d+)/i))){
+  const p=pick([10,15,20,25,30,40,50,60,75]);const n=pick([80,120,140,160,180,200,240,320,360]);const ans=n*p/100;
+  set('What is '+p+'% of '+n+'?',fmt(ans),p+'% = '+(p/100)+'. Multiply '+n+' × '+(p/100)+' = '+fmt(ans)+'.',q.th?q.th.replace(m[1],p).replace(m[2],n):q.th,q.thE,[fmt(ans),fmt(ans*2),fmt(ans/2),fmt(n-ans)]);
+ }else if((m=q.q.match(/Calculate ([\d.]+) \+ ([\d.]+)\./i))){
+  const a=pick([13.45,16.28,21.65,24.75,32.18]),b=pick([4.7,6.35,8.4,9.25,12.6]),ans=Number((a+b).toFixed(2));
+  set('Calculate '+a+' + '+b+'.',fmt(ans),a.toFixed(2)+' + '+b.toFixed(2)+' = '+fmt(ans)+'.',q.th,q.thE,[fmt(ans),fmt(ans+1),fmt(ans-1),fmt(a-b)]);
+ }else if((m=q.q.match(/Calculate ([\d.]+) − ([\d.]+)\./i))){
+  const a=pick([18.5,22.75,25.4,31.2,40.65]),b=pick([3.45,5.8,7.25,9.6,12.15]),ans=Number((a-b).toFixed(2));
+  set('Calculate '+a+' − '+b+'.',fmt(ans),a.toFixed(2)+' − '+b.toFixed(2)+' = '+fmt(ans)+'.',q.th,q.thE,[fmt(ans),fmt(ans+1),fmt(ans-1),fmt(a+b)]);
+ }else if((m=q.q.match(/Simplify (\d+):(\d+)\./i))){
+  const k=pick([2,3,4,5,6]),a=pick([2,3,4,5,7]),b=pick([3,4,5,6,8]);const x=a*k,y=b*k;
+  set('Simplify '+x+':'+y+'.',a+':'+b,'Divide both terms by '+k+' to get '+a+':'+b+'.',q.th,q.thE,[a+':'+b,b+':'+a,(a+1)+':'+b,a+':'+(b+1)]);
+ }else if((m=q.q.match(/Share (?:฿)?(\d+) in the ratio (\d+):(\d+)/i))){
+  const a=pick([2,3,4,5]),b=pick([3,4,5,7]),unit=pick([20,25,30,40,50]);const total=(a+b)*unit,ans1=a*unit,ans2=b*unit,answer=ans1+' and '+ans2;
+  set(q.q.replace(m[1],total).replace(m[2],a).replace(m[3],b),answer,'There are '+(a+b)+' parts. One part = '+total+' ÷ '+(a+b)+' = '+unit+'. The shares are '+ans1+' and '+ans2+'.',q.th,q.thE,[answer,(ans1+unit)+' and '+(ans2-unit),ans2+' and '+ans1,(ans1+10)+' and '+(ans2-10)]);
+ }
+ return q;
+}
+
+function render(){bank.splice(0,bank.length,...bank.map(variedQuestion));answers=Array(bank.length).fill(null);$("quiz").innerHTML=bank.map((q,i)=>'<article class="q" id="question'+i+'"><small>'+q.topic+' · QUESTION '+(i+1)+'</small><strong>'+q.q+'</strong>'+(q.th?'<p>'+q.th+'</p>':'')+'<div class="opts">'+shuffle(q.opts).map(o=>'<label class="opt"><input type="radio" name="q'+i+'" value="'+String(o).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"> '+o+'</label>').join('')+'</div><div id="fb'+i+'"></div></article>').join('');document.querySelectorAll('#quiz input').forEach(el=>el.addEventListener('change',()=>{answers[+el.name.slice(1)]=el.value;const n=answers.filter(x=>x!==null).length;$('progress').textContent=n+' of '+bank.length+' answered';$('bar').style.width=(n/bank.length*100)+'%'}))}
 function clock(){const mm=String(Math.floor(remaining/60)).padStart(2,'0'),ss=String(remaining%60).padStart(2,'0');$('timer').textContent=mm+':'+ss;if(remaining<=0){clearInterval(interval);finish(true);return}remaining--}
 function begin(){started=true;$('start').classList.add('hidden');$('exam').classList.remove('hidden');render();clock();interval=setInterval(clock,1000)}
 function finish(timeUp=false){if(submitted)return;const missing=answers.filter(x=>x===null).length;if(missing&&!timeUp){$('unanswered').textContent='You still have '+missing+' unanswered question(s). Please answer them or submit when ready.';return}submitted=true;clearInterval(interval);let score=0;const totals={};bank.forEach((q,i)=>{if(!totals[q.topic])totals[q.topic]={right:0,total:0};totals[q.topic].total++;const ok=answers[i]===String(q.a);if(ok){score++;totals[q.topic].right++}$('fb'+i).innerHTML='<div class="feedback '+(ok?'':'wrong')+'">'+(ok?'Correct ✓':'Incorrect · Answer: '+q.a)+'<br>'+q.e+(q.thE?'<br>'+q.thE:'')+'</div>'});saveRecord(score);const pct=Math.round(score/bank.length*100);$('exam').classList.add('hidden');$('results').classList.remove('hidden');$('score').innerHTML='<h2>'+score+' / '+bank.length+' ('+pct+'%)</h2><p>'+(pct>=80?'Excellent work!':pct>=60?'Good effort. Review the topic feedback.':'Keep practising and revisit the learning modules.')+(timeUp?' · Time expired.':'')+'</p><p>Time remaining: '+$('timer').textContent+'</p>'; $('breakdown').innerHTML=Object.entries(totals).map(([t,v])=>'<div class="topicrow"><span>'+t+'</span><strong>'+v.right+'/'+v.total+' · '+Math.round(v.right/v.total*100)+'%</strong></div>').join('');}
