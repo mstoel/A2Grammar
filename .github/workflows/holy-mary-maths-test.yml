@@ -1,0 +1,63 @@
+name: Holy Mary maths module browser tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'holy-mary-hcf-lcm-mastery.html'
+      - 'holy-mary-circle-mastery.html'
+      - '.github/workflows/holy-mary-maths-test.yml'
+  workflow_dispatch:
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test both modules
+        run: |
+          cat > test.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          const { spawn } = require('child_process');
+          (async () => {
+            const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0.1'], { stdio: 'ignore' });
+            const browser = await chromium.launch({ headless: true });
+            try {
+              const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+              const errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              for (const file of ['holy-mary-hcf-lcm-mastery.html', 'holy-mary-circle-mastery.html']) {
+                await page.goto('http://127.0.0.1:4173/' + file);
+                await page.waitForSelector('#lessonList .lesson');
+                if (await page.locator('#lessonList .lesson').count() !== 8) throw new Error(file + ': expected 8 lessons');
+                for (let i=0;i<8;i++) {
+                  await page.locator('#lessonList .lesson').nth(i).click();
+                  await page.waitForFunction(n => document.querySelector('#lessonContent').textContent.includes('LESSON '+n+' OF 8'), i+1);
+                }
+                await page.locator('.tab[data-view="practice"]').click();
+                await page.waitForSelector('#quiz .quiz-q');
+                if (await page.locator('#quiz .quiz-q').count() !== 10) throw new Error(file + ': expected 10 practice questions');
+                if (await page.locator('#quiz input[type="radio"]').count() < 40) throw new Error(file + ': missing answer options');
+                await page.locator('#difficulty').selectOption('entrance');
+                if (await page.locator('#quiz .quiz-q').count() !== 10) throw new Error(file + ': entrance practice failed');
+                await page.locator('#quiz input[type="radio"]').first().check();
+                await page.locator('#checkQuiz').click();
+                if (!(await page.locator('#quizFeedback').textContent()).includes('Please answer')) {
+                  // One selected answer should be scored only after all ten have been answered.
+                  throw new Error(file + ': incomplete-answer guard failed');
+                }
+                await page.locator('.tab[data-view="record"]').click();
+                await page.waitForSelector('#stats');
+              }
+              if (errors.length) throw new Error('JavaScript errors: ' + errors.join(' | '));
+              console.log('PASS: both modules render all lessons, random practice, entrance filter, validation and progress view.');
+            } finally { await browser.close(); server.kill(); }
+          })().catch(e => { console.error(e); process.exit(1); });
+          EOF
+          node test.cjs
