@@ -1,0 +1,69 @@
+name: Geometry Mastery browser test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'holy-mary-geometry-mastery.html'
+      - '.github/workflows/geometry-browser-test.yml'
+  workflow_dispatch:
+
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local web server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/geometry-server.log 2>&1 &
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:4173/holy-mary-geometry-mastery.html >/dev/null && break
+            sleep 1
+          done
+      - name: Run browser checks
+        run: |
+          cat > geometry-browser-test.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+            await page.goto('http://127.0.0.1:4173/holy-mary-geometry-mastery.html');
+            await page.waitForSelector('#lessonList .lesson');
+            const lessons = page.locator('#lessonList .lesson');
+            if (await lessons.count() !== 10) throw new Error('Expected 10 lesson buttons; found ' + await lessons.count());
+            for (let i = 0; i < 10; i++) {
+              await lessons.nth(i).click();
+              await page.waitForFunction(index => document.querySelector('#lessonContent').textContent.includes('LESSON ' + (index + 1) + ' OF 10'), i);
+              if (await page.locator('#lessonContent svg').count() !== 1) throw new Error('Lesson ' + (i + 1) + ' is missing its SVG diagram');
+            }
+            await page.locator('.tab[data-view="practice"]').click();
+            await page.waitForSelector('#quiz .quiz-q');
+            if (await page.locator('#quiz .quiz-q').count() !== 10) throw new Error('Practice set does not contain 10 questions');
+            if (await page.locator('#quiz input[type="radio"]').count() < 40) throw new Error('Expected four answer options per question');
+            await page.locator('#difficulty').selectOption('entrance');
+            if (await page.locator('#quiz .quiz-q').count() !== 10) throw new Error('Entrance level did not generate 10 questions');
+            await page.locator('#quiz input[type="radio"]').first().check();
+            await page.locator('#checkQuiz').click();
+            await page.waitForFunction(() => document.querySelector('#quizFeedback').textContent.trim().length > 0);
+            await page.locator('.tab[data-view="record"]').click();
+            await page.waitForSelector('#stats');
+            await page.reload();
+            await page.waitForSelector('#lessonList .lesson');
+            if (errors.length) throw new Error('Browser JavaScript errors: ' + errors.join(' | '));
+            console.log('PASS: 10 lessons, 10 SVG diagrams, 10-question practice, level filter, answer marking, progress view, reload, no page errors.');
+            await browser.close();
+          })().catch(error => { console.error(error); process.exit(1); });
+          EOF
+          node geometry-browser-test.cjs
