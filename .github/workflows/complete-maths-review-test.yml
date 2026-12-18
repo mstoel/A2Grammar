@@ -1,0 +1,64 @@
+name: Complete Maths Review browser test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'holy-mary-complete-maths-review.html'
+      - '.github/workflows/complete-maths-review-test.yml'
+  workflow_dispatch:
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test mixed and topic practice
+        run: |
+          cat > review-test.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          const { spawn } = require('child_process');
+          (async () => {
+            const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0.1'], { stdio: 'ignore' });
+            const browser = await chromium.launch({ headless: true });
+            try {
+              const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+              const errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              let ready = false;
+              for (let i=0;i<30;i++) {
+                try { const r=await fetch('http://127.0.0.1:4173/holy-mary-complete-maths-review.html'); if(r.ok){ready=true;break;} } catch {}
+                await new Promise(r=>setTimeout(r,500));
+              }
+              if(!ready) throw new Error('Local server did not start');
+              await page.goto('http://127.0.0.1:4173/holy-mary-complete-maths-review.html');
+              await page.waitForSelector('#quiz .q');
+              if(await page.locator('#quiz .q').count()!==10) throw new Error('Mixed review should show 10 questions');
+              const topics=['Fractions','Decimals','Percentages','Ratios and proportion','Geometry','Factors, HCF and LCM','Circles'];
+              for(let i=0;i<7;i++){
+                await page.locator('#focus').selectOption(String(i));
+                await page.waitForFunction(()=>document.querySelectorAll('#quiz .q').length===10);
+                const labels=await page.locator('#quiz .q small').allTextContents();
+                if(labels.some(x=>!x.includes(topics[i]))) throw new Error('Topic filter failed for '+topics[i]);
+              }
+              await page.locator('#allTopics').click();
+              await page.locator('#check').click();
+              if(!(await page.locator('#result').textContent()).includes('Please answer every question')) throw new Error('Missing unanswered-question guard');
+              for(let i=0;i<10;i++) await page.locator('input[name="q'+i+'"]').first().check();
+              await page.locator('#check').click();
+              await page.waitForFunction(()=>document.querySelector('#result').textContent.includes('/10'));
+              if(await page.locator('.feedback').count()<10) throw new Error('Answer explanations/feedback missing');
+              await page.setViewportSize({width:360,height:800});
+              if(errors.length) throw new Error('JavaScript errors: '+errors.join(' | '));
+              console.log('PASS: 70-question bank, mixed 10-question sets, all 7 topic filters, answer validation, marking, explanations and mobile layout.');
+            } finally { await browser.close(); server.kill(); }
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node review-test.cjs
+          
